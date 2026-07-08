@@ -1,68 +1,74 @@
 package com.example.cab_app_backend.controller;
 
+import com.example.cab_app_backend.dto.CarRequest;
 import com.example.cab_app_backend.model.Car;
 import com.example.cab_app_backend.service.CarService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
-
-@CrossOrigin(origins ="*")
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/cars")
+@Validated
 public class CarController {
 
-    @Autowired
-    private CarService carService;
+    private final CarService carService;
 
-    // Add a new car
+    public CarController(CarService carService) {
+        this.carService = carService;
+    }
+
     @PostMapping("/add")
-    public Car addCar(@RequestBody Car car) {
-        return carService.addCar(car);
+    public ResponseEntity<Car> addCar(@Valid @RequestBody CarRequest request) {
+        Car savedCar = carService.addCar(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedCar);
     }
 
-    // Get all cars
     @GetMapping("/all")
-    public List<Car> getAllCars() {
-        return carService.getAllCars();
+    public ResponseEntity<List<Car>> getAllCars() {
+        return ResponseEntity.ok(carService.getAllCars());
     }
 
-    // Get a car by ID
     @GetMapping("/{id}")
-    public Optional<Car> getCarById(@PathVariable String id) {
-        return carService.getCarById(id);
+    public ResponseEntity<Car> getCarById(@PathVariable String id) {
+        return ResponseEntity.ok(carService.getCarById(id));
     }
 
-    // Get cars by status
     @GetMapping("/status/{status}")
-    public List<Car> getCarsByStatus(@PathVariable String status) {
-        return carService.getCarsByStatus(status);
+    public ResponseEntity<List<Car>> getCarsByStatus(
+            @PathVariable @Min(0) @Max(2) int status
+    ) {
+        return ResponseEntity.ok(carService.getCarsByStatus(status));
     }
 
-    // Update car details
     @PutMapping("/update/{id}")
-    public Car updateCar(@PathVariable String id, @RequestBody Car car) {
-        return carService.updateCar(id, car);
+    public ResponseEntity<Car> updateCar(
+            @PathVariable String id,
+            @Valid @RequestBody CarRequest request
+    ) {
+        return ResponseEntity.ok(carService.updateCar(id, request));
     }
 
-    // Delete a car by ID
     @DeleteMapping("/delete/{id}")
-    public String deleteCar(@PathVariable String id) {
-        return carService.deleteCar(id);
+    public ResponseEntity<Void> deleteCar(@PathVariable String id) {
+        carService.deleteCar(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/updateStatus/{id}")
-    public Car updateCarStatus(@PathVariable String id) {
-        return carService.updateCarStatusToInUse(id);
+    public ResponseEntity<Car> updateCarStatus(@PathVariable String id) {
+        return ResponseEntity.ok(carService.updateCarStatusToInUse(id));
     }
 
     @PutMapping("/updateStatusToAvailable/{id}")
-    public Car updateCarStatusToAvailable(@PathVariable String id) {
-        return carService.updateCarStatusToAvailable(id);
+    public ResponseEntity<Car> updateCarStatusToAvailable(@PathVariable String id) {
+        return ResponseEntity.ok(carService.updateCarStatusToAvailable(id));
     }
-
-
 }
-
