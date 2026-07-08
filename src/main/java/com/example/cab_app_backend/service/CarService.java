@@ -1,8 +1,10 @@
 package com.example.cab_app_backend.service;
 
+import com.example.cab_app_backend.dto.CarRequest;
+import com.example.cab_app_backend.exception.DuplicateResourceException;
+import com.example.cab_app_backend.exception.ResourceNotFoundException;
 import com.example.cab_app_backend.model.Car;
 import com.example.cab_app_backend.repository.CarRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,64 +13,99 @@ import java.util.Optional;
 @Service
 public class CarService {
 
-    @Autowired
-    private CarRepository carRepository;
+    private final CarRepository carRepository;
 
-    // Add a new car
-    public Car addCar(Car car) {
+    public CarService(CarRepository carRepository) {
+        this.carRepository = carRepository;
+    }
+
+    public Car addCar(CarRequest request) {
+
+        String normalizedPlate = normalizeLicensePlate(request.getLicensePlate());
+
+        if (carRepository.existsByLicensePlateIgnoreCase(normalizedPlate)) {
+            throw new DuplicateResourceException("License plate already exists: " + normalizedPlate);
+        }
+
+        Car car = new Car();
+        car.setModel(request.getModel().trim());
+        car.setLicensePlate(normalizedPlate);
+        car.setSeats(request.getSeats());
+        car.setCapacity(request.getCapacity());
+        car.setStatus(request.getStatus());
+        car.setPricePerKm(request.getPricePerKm());
+        car.setPhoto(request.getPhoto());
+
         return carRepository.save(car);
     }
 
-    // Get all cars
     public List<Car> getAllCars() {
         return carRepository.findAll();
     }
 
-    // Get car by ID
-    public Optional<Car> getCarById(String id) {
-        return carRepository.findById(id);
+    public Car getCarById(String id) {
+        return carRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Car not found with id: " + id));
     }
 
-    // Get cars by status
-    public List<Car> getCarsByStatus(String status) {
+    public List<Car> getCarsByStatus(int status) {
         return carRepository.findByStatus(status);
     }
 
-    // Update car details
-    public Car updateCar(String id, Car carDetails) {
-        return carRepository.findById(id).map(car -> {
-            car.setModel(carDetails.getModel());
-            car.setLicensePlate(carDetails.getLicensePlate());
-            car.setSeats(carDetails.getSeats());
-            car.setCapacity(carDetails.getCapacity());
-            car.setStatus(carDetails.getStatus());
-            car.setPricePerKm(carDetails.getPricePerKm());
-            car.setPhoto(carDetails.getPhoto());
-            return carRepository.save(car);
-        }).orElse(null);
-    }
+    public Car updateCar(String id, CarRequest request) {
 
-    // Delete car by ID
-    public String deleteCar(String id) {
-        if (carRepository.existsById(id)) {
-            carRepository.deleteById(id);
-            return "Car deleted successfully!";
+        Car existingCar = carRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Car not found with id: " + id));
+
+        String normalizedPlate = normalizeLicensePlate(request.getLicensePlate());
+
+        Optional<Car> carWithSamePlate = carRepository.findByLicensePlateIgnoreCase(normalizedPlate);
+
+        if (carWithSamePlate.isPresent() && !carWithSamePlate.get().getId().equals(id)) {
+            throw new DuplicateResourceException("License plate already exists: " + normalizedPlate);
         }
-        return "Car not found!";
+
+        existingCar.setModel(request.getModel().trim());
+        existingCar.setLicensePlate(normalizedPlate);
+        existingCar.setSeats(request.getSeats());
+        existingCar.setCapacity(request.getCapacity());
+        existingCar.setStatus(request.getStatus());
+        existingCar.setPricePerKm(request.getPricePerKm());
+        existingCar.setPhoto(request.getPhoto());
+
+        return carRepository.save(existingCar);
     }
+
+    public void deleteCar(String id) {
+
+        if (!carRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Car not found with id: " + id);
+        }
+
+        carRepository.deleteById(id);
+    }
+
     public Car updateCarStatusToInUse(String id) {
-        return carRepository.findById(id).map(car -> {
-            car.setStatus(1);  // Set status to 1 (Available)
-            return carRepository.save(car);
-        }).orElse(null);
+
+        Car car = carRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Car not found with id: " + id));
+
+        car.setStatus(1);
+
+        return carRepository.save(car);
     }
+
     public Car updateCarStatusToAvailable(String id) {
-        return carRepository.findById(id).map(car -> {
-            car.setStatus(0);  // Set status to 0 (Available)
-            return carRepository.save(car);
-        }).orElse(null);
+
+        Car car = carRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Car not found with id: " + id));
+
+        car.setStatus(0);
+
+        return carRepository.save(car);
     }
 
-
-
+    private String normalizeLicensePlate(String licensePlate) {
+        return licensePlate.trim().toUpperCase();
+    }
 }
