@@ -10,6 +10,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration
 public class SecurityConfig {
@@ -25,39 +30,76 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.disable())
+
+                // Enable CORS instead of disabling it
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
+
                 .authorizeHttpRequests(auth -> auth
 
-                        // Public APIs
+                        // Important for browser preflight requests
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Public auth APIs
                         .requestMatchers(
                                 "/users/userlogin",
                                 "/users/userregister"
                         ).permitAll()
 
-                        // Public car view APIs
-                        .requestMatchers(HttpMethod.GET, "/cars/all").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/cars/status/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/cars/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/vehicles/approved/available").permitAll()
 
-                        // Admin only
-                        .requestMatchers("/users/all").hasRole("ADMIN")
-                        .requestMatchers("/users/staffregister").hasRole("ADMIN")
+                        .requestMatchers("/vehicles/driver/**").hasRole("DRIVER")
+
+                        .requestMatchers("/vehicles/admin/**").hasRole("ADMIN")
+
+                        // Admin-only car APIs
                         .requestMatchers(HttpMethod.POST, "/cars/add").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/cars/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/cars/**").hasRole("ADMIN")
 
-                        // Booking APIs need login
+                        // Other APIs
                         .requestMatchers("/bookings/**").authenticated()
 
-                        // Everything else needs login
                         .anyRequest().authenticated()
                 )
+
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:3000"
+        ));
+
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "OPTIONS"
+        ));
+
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type"
+        ));
+
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 
     @Bean
