@@ -3,6 +3,7 @@ package com.example.cab_app_backend.controller;
 import com.example.cab_app_backend.dto.AuthResponse;
 import com.example.cab_app_backend.dto.LoginRequest;
 import com.example.cab_app_backend.dto.RegisterRequest;
+import com.example.cab_app_backend.dto.UserPublicResponse;
 import com.example.cab_app_backend.model.User;
 import com.example.cab_app_backend.service.UserService;
 import jakarta.validation.Valid;
@@ -98,5 +99,10 @@ public class UserController {
                         "message", "User updated successfully"
                 )
         );
+    }
+
+    @GetMapping("/public/{userId}")
+    public ResponseEntity<UserPublicResponse> getPublicUserById(@PathVariable String userId) {
+        return ResponseEntity.ok(userService.getPublicUserById(userId));
     }
 }

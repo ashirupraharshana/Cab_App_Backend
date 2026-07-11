@@ -257,4 +257,23 @@ public class VehicleService {
 
         vehicleRepository.delete(vehicle);
     }
+
+    public List<Vehicle> getAvailableApprovedVehicles() {
+        return vehicleRepository.findByStatusAndAvailability(
+                VehicleStatus.APPROVED,
+                VehicleAvailability.AVAILABLE
+        );
+    }
+
+    public Vehicle getVehicleById(String vehicleId) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+
+        if (vehicle.getStatus() != VehicleStatus.APPROVED ||
+                vehicle.getAvailability() != VehicleAvailability.AVAILABLE) {
+            throw new IllegalArgumentException("This vehicle is not available now");
+        }
+
+        return vehicle;
+    }
 }

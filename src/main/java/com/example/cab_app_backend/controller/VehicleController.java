@@ -102,4 +102,14 @@ public class VehicleController {
         vehicleService.adminDeleteVehicle(vehicleId);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/available-approved")
+    public ResponseEntity<List<Vehicle>> getAvailableApprovedVehicles() {
+        return ResponseEntity.ok(vehicleService.getAvailableApprovedVehicles());
+    }
+
+    @GetMapping("/{vehicleId}")
+    public ResponseEntity<Vehicle> getVehicleById(@PathVariable String vehicleId) {
+        return ResponseEntity.ok(vehicleService.getVehicleById(vehicleId));
+    }
 }

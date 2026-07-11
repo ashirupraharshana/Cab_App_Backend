@@ -49,6 +49,19 @@ public class SecurityConfig {
                                 "/users/userregister"
                         ).permitAll()
 
+
+                        .requestMatchers(HttpMethod.GET, "/vehicles/available-approved").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/vehicles/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/users/public/*").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/vehicles/available-approved").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/bookings/create").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/bookings/my").authenticated()
+
+                        .requestMatchers(HttpMethod.GET, "/bookings/all").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/bookings/accept/**").hasRole("DRIVER")
+
                         .requestMatchers(HttpMethod.GET, "/vehicles/approved/available").permitAll()
 
                         .requestMatchers("/vehicles/driver/**").hasRole("DRIVER")
