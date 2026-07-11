@@ -3,22 +3,35 @@ package com.example.cab_app_backend.model;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
 
-    @Document(collection = "booking")
-    @Data
+import java.time.LocalDateTime;
 
-    public class Booking{
-        @Id
-        private String id;
-        private String userid;
-        private String carid;
-        private String driverid = "-1";
-        private String location;
-        private String time;
-        private int bookstatus = 0;
-        private double totalfee;
-        private int paymentstatus = 0;
-        private int travelDistance = 0;
-        private int idNumber = 0;
-    }
+@Document(collection = "bookings")
+@Data
+public class Booking {
 
+    @Id
+    private String bookingId;
+
+    @Field("user_id")
+    private String userId;
+
+    // This carId is actually selected vehicleId
+    @Field("car_id")
+    private String carId;
+
+    private String location;
+
+    @Field("total_distance")
+    private double totalDistance;
+
+    @Field("total_price")
+    private double totalPrice;
+
+    @Field("created_at")
+    private LocalDateTime createdAt;
+
+    // 0 = Pending, 1 = Accepted
+    private int status;
+}

@@ -3,6 +3,7 @@ package com.example.cab_app_backend.service;
 import com.example.cab_app_backend.dto.AuthResponse;
 import com.example.cab_app_backend.dto.LoginRequest;
 import com.example.cab_app_backend.dto.RegisterRequest;
+import com.example.cab_app_backend.dto.UserPublicResponse;
 import com.example.cab_app_backend.exception.DuplicateEmailException;
 import com.example.cab_app_backend.exception.InvalidCredentialsException;
 import com.example.cab_app_backend.exception.UserNotFoundException;
@@ -113,5 +114,17 @@ public class UserService {
 
         userRepository.deleteById(id);
         return true;
+    }
+
+    public UserPublicResponse getPublicUserById(String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+        return new UserPublicResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getPhonenumber()
+        );
     }
 }

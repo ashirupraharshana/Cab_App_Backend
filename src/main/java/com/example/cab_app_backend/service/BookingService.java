@@ -1,126 +1,104 @@
 package com.example.cab_app_backend.service;
 
+import com.example.cab_app_backend.constants.BookingStatus;
+import com.example.cab_app_backend.constants.VehicleAvailability;
+import com.example.cab_app_backend.constants.VehicleStatus;
+import com.example.cab_app_backend.dto.BookingRequest;
+import com.example.cab_app_backend.exception.ResourceNotFoundException;
+import com.example.cab_app_backend.exception.UserNotFoundException;
 import com.example.cab_app_backend.model.Booking;
+import com.example.cab_app_backend.model.User;
+import com.example.cab_app_backend.model.Vehicle;
 import com.example.cab_app_backend.repository.BookingRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.cab_app_backend.repository.UserRepository;
+import com.example.cab_app_backend.repository.VehicleRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class BookingService {
 
-    @Autowired
-    private BookingRepository bookingRepository;
+    private final BookingRepository bookingRepository;
+    private final VehicleRepository vehicleRepository;
+    private final UserRepository userRepository;
 
-    // Add a new booking
-    public Booking createBooking(Booking booking) {
+    public BookingService(
+            BookingRepository bookingRepository,
+            VehicleRepository vehicleRepository,
+            UserRepository userRepository
+    ) {
+        this.bookingRepository = bookingRepository;
+        this.vehicleRepository = vehicleRepository;
+        this.userRepository = userRepository;
+    }
+
+    public Booking createBooking(String userEmail, BookingRequest request) {
+
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
+
+        Vehicle vehicle = vehicleRepository.findById(request.getCarId())
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+
+        if (vehicle.getStatus() != VehicleStatus.APPROVED) {
+            throw new IllegalArgumentException("This vehicle is not approved");
+        }
+
+        if (vehicle.getAvailability() != VehicleAvailability.AVAILABLE) {
+            throw new IllegalArgumentException("This vehicle is not available");
+        }
+
+        double totalPrice = vehicle.getPricePerKm() * request.getTotalDistance();
+        totalPrice = Math.round(totalPrice * 100.0) / 100.0;
+
+        Booking booking = new Booking();
+
+        booking.setUserId(user.getId());
+        booking.setCarId(vehicle.getVehicleId());
+        booking.setLocation(request.getLocation().trim());
+        booking.setTotalDistance(request.getTotalDistance());
+        booking.setTotalPrice(totalPrice);
+        booking.setCreatedAt(LocalDateTime.now());
+        booking.setStatus(BookingStatus.PENDING);
+
         return bookingRepository.save(booking);
     }
 
-    // Get all bookings
     public List<Booking> getAllBookings() {
         return bookingRepository.findAll();
     }
 
-    // Get booking by ID
-    public Optional<Booking> getBookingById(String id) {
-        return bookingRepository.findById(id);
-    }
-    public List<Booking> getBookingsByUserId(String userid) {
+    public List<Booking> getMyBookings(String userEmail) {
 
-        return bookingRepository.findByUserid(userid);
-    }
+        User user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
 
-    // Get bookings by Driver ID
-    public List<Booking> getBookingsByDriverId(String driverid) {
-        return bookingRepository.findByDriverid(driverid);
+        return bookingRepository.findByUserId(user.getId());
     }
 
-    // Get bookings by Status
-    public List<Booking> getBookingsByStatus(int bookstatus) {
-        return bookingRepository.findByBookstatus(bookstatus);
-    }
+    public Booking acceptBooking(String bookingId) {
 
-    // Update booking details
-    public Booking updateBooking(String id, Booking bookingDetails) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setUserid(bookingDetails.getUserid());
-            booking.setCarid(bookingDetails.getCarid());
-            booking.setDriverid(bookingDetails.getDriverid());
-            booking.setLocation(bookingDetails.getLocation());
-            booking.setTime(bookingDetails.getTime());
-            booking.setBookstatus(bookingDetails.getBookstatus());
-            booking.setTotalfee(bookingDetails.getTotalfee());
-            booking.setPaymentstatus(bookingDetails.getPaymentstatus());
-            booking.setIdNumber(bookingDetails.getIdNumber());
-            return bookingRepository.save(booking);
-        }).orElse(null);
-    }
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
 
-    // Delete a booking
-    public String deleteBooking(String id) {
-        if (bookingRepository.existsById(id)) {
-            bookingRepository.deleteById(id);
-            return "Booking deleted successfully!";
+        Vehicle vehicle = vehicleRepository.findById(booking.getCarId())
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+
+        if (booking.getStatus() == BookingStatus.ACCEPTED) {
+            throw new IllegalArgumentException("Booking already accepted");
         }
-        return "Booking not found!";
-    }
 
-    public Booking assignDriver(String id, String driverid) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setDriverid(driverid);
-            return bookingRepository.save(booking);
-        }).orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
-    }
+        if (vehicle.getAvailability() != VehicleAvailability.AVAILABLE) {
+            throw new IllegalArgumentException("Vehicle is not available now");
+        }
 
-    public Booking updateBookingStatus(String id, int status) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setBookstatus(status);
-            return bookingRepository.save(booking);
-        }).orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
-    }
-    public Booking updateBookingStatus1(String id, int status) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setBookstatus(status);
-            return bookingRepository.save(booking);
-        }).orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
-    }
-    public Booking updateTotalFee(String id, double totalfee) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setTotalfee(totalfee);
-            return bookingRepository.save(booking);
-        }).orElse(null);
-    }
-//update payment staus
-    public Booking updatePaymentStatus(String id, int paymentstatus) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setPaymentstatus(paymentstatus);
-            return bookingRepository.save(booking);
-        }).orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
-    }
+        booking.setStatus(BookingStatus.ACCEPTED);
 
-    public Booking updateTravelDistance(String id, int distance) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setTravelDistance(distance); // Fix here
-            return bookingRepository.save(booking);
-        }).orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
-    }
-    public List<Booking> getBookingsByIdNumber(int idNumber) {
-        return bookingRepository.findByIdNumber(idNumber);
-    }
-    public Booking updateBookingStatus3(String id, int status) {
-        return bookingRepository.findById(id).map(booking -> {
-            booking.setBookstatus(status);
-            return bookingRepository.save(booking);
-        }).orElseThrow(() -> new RuntimeException("Booking not found with ID: " + id));
-    }
+        vehicle.setAvailability(VehicleAvailability.BUSY);
+        vehicleRepository.save(vehicle);
 
-    public Booking updateBookingStatusTo3(String id) {
-        return updateBookingStatus3(id, 3);
+        return bookingRepository.save(booking);
     }
-
-
-
 }
