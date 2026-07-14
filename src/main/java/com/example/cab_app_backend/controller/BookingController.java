@@ -3,6 +3,7 @@ package com.example.cab_app_backend.controller;
 import com.example.cab_app_backend.dto.BookingRequest;
 import com.example.cab_app_backend.model.Booking;
 import com.example.cab_app_backend.service.BookingService;
+import com.example.cab_app_backend.dto.BookingAcceptRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,8 +42,31 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.getMyBookings(authentication.getName()));
     }
 
-    @PutMapping("/accept/{bookingId}")
-    public ResponseEntity<Booking> acceptBooking(@PathVariable String bookingId) {
-        return ResponseEntity.ok(bookingService.acceptBooking(bookingId));
+    @PutMapping("/driver/accept/{bookingId}")
+    public ResponseEntity<Booking> acceptBooking(
+            Authentication authentication,
+            @PathVariable String bookingId,
+            @Valid @RequestBody BookingAcceptRequest request
+    ) {
+        return ResponseEntity.ok(
+                bookingService.acceptBooking(authentication.getName(), bookingId, request)
+        );
+    }
+
+    @GetMapping("/driver/my")
+    public ResponseEntity<List<Booking>> getBookingsForLoggedDriver(Authentication authentication) {
+        return ResponseEntity.ok(
+                bookingService.getBookingsForLoggedDriver(authentication.getName())
+        );
+    }
+
+    @GetMapping("/driver/{bookingId}")
+    public ResponseEntity<Booking> getBookingByIdForDriver(
+            Authentication authentication,
+            @PathVariable String bookingId
+    ) {
+        return ResponseEntity.ok(
+                bookingService.getBookingByIdForDriver(authentication.getName(), bookingId)
+        );
     }
 }

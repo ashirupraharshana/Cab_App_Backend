@@ -112,4 +112,14 @@ public class VehicleController {
     public ResponseEntity<Vehicle> getVehicleById(@PathVariable String vehicleId) {
         return ResponseEntity.ok(vehicleService.getVehicleById(vehicleId));
     }
+
+    @GetMapping("/driver/{vehicleId}")
+    public ResponseEntity<Vehicle> getMyVehicleById(
+            Authentication authentication,
+            @PathVariable String vehicleId
+    ) {
+        return ResponseEntity.ok(
+                vehicleService.getMyVehicleById(authentication.getName(), vehicleId)
+        );
+    }
 }

@@ -12,4 +12,8 @@ public interface BookingRepository extends MongoRepository<Booking, String> {
     List<Booking> findByCarId(String carId);
 
     List<Booking> findByStatus(int status);
+
+    List<Booking> findByCarIdIn(List<String> carIds);
+
+    boolean existsByUserIdAndCarIdAndStatusIn(String userId, String carId, List<Integer> statuses);
 }

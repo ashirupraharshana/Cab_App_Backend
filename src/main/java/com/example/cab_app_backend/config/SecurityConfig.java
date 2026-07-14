@@ -50,6 +50,9 @@ public class SecurityConfig {
                         ).permitAll()
 
 
+                        .requestMatchers(HttpMethod.GET, "/bookings/driver/my").hasRole("DRIVER")
+                        .requestMatchers(HttpMethod.PUT, "/bookings/driver/accept/**").hasRole("DRIVER")
+
                         .requestMatchers(HttpMethod.GET, "/vehicles/available-approved").permitAll()
                         .requestMatchers(HttpMethod.GET, "/vehicles/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/users/public/*").permitAll()

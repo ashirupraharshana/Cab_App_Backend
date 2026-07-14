@@ -276,4 +276,19 @@ public class VehicleService {
 
         return vehicle;
     }
+
+    public Vehicle getMyVehicleById(String driverEmail, String vehicleId) {
+
+        User driver = userRepository.findByEmail(driverEmail)
+                .orElseThrow(() -> new UserNotFoundException("Driver not found"));
+
+        Vehicle vehicle = vehicleRepository.findById(vehicleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicle not found"));
+
+        if (!vehicle.getDriverId().equals(driver.getId())) {
+            throw new IllegalArgumentException("You can view only your own vehicle");
+        }
+
+        return vehicle;
+    }
 }
